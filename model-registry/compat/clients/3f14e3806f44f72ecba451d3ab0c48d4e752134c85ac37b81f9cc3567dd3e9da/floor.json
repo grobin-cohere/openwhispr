@@ -2126,7 +2126,7 @@
       "baseUrl": "https://huggingface.co",
       "models": [
         {
-          "name": "OpenWhispr Cleanup 0.8B",
+          "name": "OpenWhispr Text Edit 0.8B",
           "description": "OpenWhispr's fastest cleanup model, trained for dictation",
           "descriptionKey": "models.descriptions.local.openwhispr_cleanup_0_8b_v1_q8_0",
           "minAppVersion": "1.12.4",
@@ -2141,7 +2141,7 @@
           "sha256": "6a243402b9b85258f8e3f0dfcd93fd3b13120950d08e7197f7191c24484ed7bf"
         },
         {
-          "name": "OpenWhispr Cleanup 2B",
+          "name": "OpenWhispr Text Edit 2B",
           "description": "OpenWhispr's balanced cleanup model, trained for dictation",
           "descriptionKey": "models.descriptions.local.openwhispr_cleanup_2b_v1_q4_k_m",
           "minAppVersion": "1.12.4",
@@ -2157,7 +2157,7 @@
           "sha256": "e932e9d0d240cf610cd1dc02fb20a2d39f428eaefdd43e49f22ffa63baa6487c"
         },
         {
-          "name": "OpenWhispr Cleanup 4B",
+          "name": "OpenWhispr Text Edit 4B",
           "description": "OpenWhispr's most accurate cleanup model, trained for dictation",
           "descriptionKey": "models.descriptions.local.openwhispr_cleanup_4b_v1_q4_k_m",
           "minAppVersion": "1.12.4",

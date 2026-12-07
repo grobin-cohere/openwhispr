@@ -655,7 +655,7 @@
     "models": [
       {
         "id": "openwhispr-cleanup-0.8b-v1-q8_0",
-        "name": "OpenWhispr Cleanup 0.8B",
+        "name": "OpenWhispr Text Edit 0.8B",
         "size": "0.81GB",
         "sizeBytes": 811843616,
         "description": "OpenWhispr's fastest cleanup model, trained for dictation",
@@ -670,7 +670,7 @@
       },
       {
         "id": "openwhispr-cleanup-2b-v1-q4_k_m",
-        "name": "OpenWhispr Cleanup 2B",
+        "name": "OpenWhispr Text Edit 2B",
         "size": "1.3GB",
         "sizeBytes": 1274396672,
         "description": "OpenWhispr's balanced cleanup model, trained for dictation",
@@ -686,7 +686,7 @@
       },
       {
         "id": "openwhispr-cleanup-4b-v1-q4_k_m",
-        "name": "OpenWhispr Cleanup 4B",
+        "name": "OpenWhispr Text Edit 4B",
         "size": "2.7GB",
         "sizeBytes": 2708804512,
         "description": "OpenWhispr's most accurate cleanup model, trained for dictation",

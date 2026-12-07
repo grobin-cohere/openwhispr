@@ -154,10 +154,13 @@ test("tuned cleanup models get the one-line instruction, the app's suffix lines 
   });
 });
 
-test("the tuned profile matches only the openwhispr-cleanup- id family", async () => {
+test("the tuned profile matches only the openwhispr-text-edit- and openwhispr-cleanup- id families", async () => {
   const { getCleanupPromptProfile } = await import("../../src/config/cleanupPromptProfiles.ts");
   const dictation = { inferenceScope: "dictationCleanup" };
   for (const id of [
+    "openwhispr-text-edit-0.8b-v1-q8_0",
+    "openwhispr-text-edit-2b-v1-q4_k_m",
+    "openwhispr-text-edit-4b-v1-q4_k_m",
     "openwhispr-cleanup-qwen3.5-0.8b-q4_k_m",
     "openwhispr-cleanup-qwen3.5-2b-q4_k_m",
     "openwhispr-cleanup-qwen3.5-4b-q4_k_m",

@@ -3454,7 +3454,9 @@ export const selectResolvedLLMConfig = (
   // general local model (a mode switch keeps the model), so an inheriting scope keeps working.
   const fallback =
     (mode === "local" && parent?.mode !== "local" && !localLlmModelIds.has(parent?.model ?? "")) ||
-    (scope !== "dictationCleanup" && (parent?.model ?? "").startsWith("openwhispr-cleanup-"))
+    (scope !== "dictationCleanup" &&
+      ((parent?.model ?? "").startsWith("openwhispr-text-edit-") ||
+        (parent?.model ?? "").startsWith("openwhispr-cleanup-")))
       ? undefined
       : parent;
 

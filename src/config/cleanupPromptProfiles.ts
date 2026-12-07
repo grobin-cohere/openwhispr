@@ -62,13 +62,15 @@ const OPENWHISPR_TUNED: CleanupPromptProfile = {
   validateOutput: assertPlausibleCleanupOutput,
 };
 
-// Every tuned model's registry id starts with this (model-registry provider
-// "openwhispr-local"); a retrained file gets a new id with the same prefix.
+// Every tuned model's registry id starts with one of these prefixes
+// (model-registry provider "openwhispr-local").
 export const OPENWHISPR_TUNED_LOCAL_PROVIDER_ID = "openwhispr-local";
-const OPENWHISPR_TUNED_MODEL_PREFIX = "openwhispr-cleanup-";
+const OPENWHISPR_TUNED_MODEL_PREFIXES = ["openwhispr-text-edit-", "openwhispr-cleanup-"] as const;
 
 export function isTunedCleanupOnlyModel(modelId: string | null | undefined): boolean {
-  return Boolean(modelId?.startsWith(OPENWHISPR_TUNED_MODEL_PREFIX));
+  return Boolean(
+    modelId && OPENWHISPR_TUNED_MODEL_PREFIXES.some((prefix) => modelId.startsWith(prefix))
+  );
 }
 
 const PROFILES: Record<string, CleanupPromptProfile> = {
@@ -77,7 +79,7 @@ const PROFILES: Record<string, CleanupPromptProfile> = {
 
 function findProfile(modelId: string): CleanupPromptProfile | null {
   if (Object.hasOwn(PROFILES, modelId)) return PROFILES[modelId];
-  if (modelId.startsWith(OPENWHISPR_TUNED_MODEL_PREFIX)) return OPENWHISPR_TUNED;
+  if (isTunedCleanupOnlyModel(modelId)) return OPENWHISPR_TUNED;
   return null;
 }
 

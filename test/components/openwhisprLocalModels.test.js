@@ -99,9 +99,9 @@ test("Dictation Cleanup puts OpenWhispr first and hides cleanup-only models from
     })
   );
   assert.match(cleanupMarkup, />OpenWhispr</);
-  assert.match(cleanupMarkup, />OpenWhispr Cleanup 0\.8B</);
-  assert.match(cleanupMarkup, />OpenWhispr Cleanup 2B</);
-  assert.match(cleanupMarkup, />OpenWhispr Cleanup 4B</);
+  assert.match(cleanupMarkup, />OpenWhispr Text Edit 0\.8B</);
+  assert.match(cleanupMarkup, />OpenWhispr Text Edit 2B</);
+  assert.match(cleanupMarkup, />OpenWhispr Text Edit 4B</);
   assert.ok(
     cleanupMarkup.indexOf(">OpenWhispr<") < cleanupMarkup.indexOf(">Qwen<"),
     "OpenWhispr tab precedes Qwen in dictation cleanup"
@@ -126,7 +126,7 @@ test("Dictation Cleanup puts OpenWhispr first and hides cleanup-only models from
         scope,
       })
     );
-    assert.doesNotMatch(otherMarkup, />OpenWhispr Cleanup/, `${scope} omits cleanup-only models`);
+    assert.doesNotMatch(otherMarkup, />OpenWhispr Text Edit/, `${scope} omits cleanup-only models`);
     assert.match(otherMarkup, />Qwen</, `${scope} shows general local providers`);
   }
 });
