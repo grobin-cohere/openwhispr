@@ -95,7 +95,7 @@ export function applyLocalSetupSettings(plan: LocalSetupPlan, switches: LocalSet
 
   const s = useSettingsStore.getState();
   const cleanup = row("cleanup");
-  const cleanupScopes = cleanupRowScopes(cleanup?.modelId ?? "openwhispr-cleanup-");
+  const cleanupScopes = cleanupRowScopes(cleanup?.modelId ?? "openwhispr-text-edit-");
   if (isOn(cleanup, switches.cleanup)) {
     writeScopes(cleanupScopes, cleanup.modelId);
     s.setUseCleanupModel(true);
@@ -106,7 +106,7 @@ export function applyLocalSetupSettings(plan: LocalSetupPlan, switches: LocalSet
   }
 
   const assistant = row("assistant");
-  const assistantScopes = assistantRowScopes(cleanup?.modelId ?? "openwhispr-cleanup-");
+  const assistantScopes = assistantRowScopes(cleanup?.modelId ?? "openwhispr-text-edit-");
   if (isOn(assistant, switches.assistant)) {
     writeScopes(assistantScopes, assistant.modelId);
     s.setUseDictationAgent(true);
@@ -144,7 +144,7 @@ function pendingScopesForRow(id: OptionalRowId, modelId?: string): InferenceScop
   if (id === "cleanup") {
     return cleanupRowScopes(modelId ?? readPendingLocalModels().cleanup?.modelId);
   }
-  const cleanupModelId = readPendingLocalModels().cleanup?.modelId ?? "openwhispr-cleanup-";
+  const cleanupModelId = readPendingLocalModels().cleanup?.modelId ?? "openwhispr-text-edit-";
   return assistantRowScopes(cleanupModelId);
 }
 

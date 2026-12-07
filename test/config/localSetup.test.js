@@ -314,8 +314,8 @@ test("rows carry the registry name, icon and download", async () => {
   assert.equal(cleanup.providerIcon, "openwhispr-local");
   assert.deepEqual(cleanup.download, {
     kind: "llm",
-    id: "openwhispr-cleanup-2b-v1-q4_k_m",
-    bytes: 1274396672,
+    id: "openwhispr-text-edit-2b-v1-q4_k_m",
+    bytes: 1274396960,
   });
   assert.deepEqual(
     p.rows.map((r) => r.id),
@@ -563,7 +563,7 @@ test("enabledDownloads folds the graphics pack into the first switched-on text r
   const parakeet = ["dictation", ["openwhispr-ribbon-1"]];
   assert.deepEqual(ids(enabledDownloads(p, { cleanup: true, assistant: true })), [
     parakeet,
-    ["cleanup", ["openwhispr-cleanup-2b-v1-q4_k_m", "llama-vulkan"]],
+    ["cleanup", ["openwhispr-text-edit-2b-v1-q4_k_m", "llama-vulkan"]],
     ["assistant", ["qwen3.5-4b-q4_k_m"]],
   ]);
   assert.deepEqual(ids(enabledDownloads(p, { cleanup: false, assistant: true })), [
@@ -576,7 +576,7 @@ test("enabledDownloads folds the graphics pack into the first switched-on text r
   const slow = await plan(pc({}));
   assert.deepEqual(ids(enabledDownloads(slow, { cleanup: true, assistant: true })), [
     parakeet,
-    ["cleanup", ["openwhispr-cleanup-2b-v1-q4_k_m"]],
+    ["cleanup", ["openwhispr-text-edit-2b-v1-q4_k_m"]],
   ]);
 });
 
@@ -664,7 +664,7 @@ const llmBytes = (id) =>
   registry.localProviders.flatMap((p) => p.models).find((m) => m.id === id).sizeBytes;
 // mac-m5-pro English: Ribbon 1 508.5 MB ×2.5, OpenWhispr Cleanup 2B ×1.2, Qwen 4B ×1.2 ≈ 6.25 GB in all.
 const DICTATION_NEED = registry.parakeetModels["openwhispr-ribbon-1"].expectedSizeBytes * 2.5;
-const CLEANUP_NEED = llmBytes("openwhispr-cleanup-2b-v1-q4_k_m") * 1.2;
+const CLEANUP_NEED = llmBytes("openwhispr-text-edit-2b-v1-q4_k_m") * 1.2;
 const ASSISTANT_NEED = llmBytes("qwen3.5-4b-q4_k_m") * 1.2;
 
 test("managed Fourier setup can install the bundle with three GB free", async () => {
