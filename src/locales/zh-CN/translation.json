@@ -3498,7 +3498,8 @@
         "nemotron_speech_streaming_en_0_6b": "NVIDIA Nemotron 英语流式语音识别",
         "nemotron_3_5_asr_streaming_0_6b": "NVIDIA Nemotron 多语言流式语音识别，自动语言检测（15 种语言）",
         "orukeet": "针对多语言语音识别微调的 Parakeet",
-        "parakeet_tdt_110m_en": "适用于低配设备的轻量英语 ASR，带标点"
+        "parakeet_tdt_110m_en": "适用于低配设备的轻量英语 ASR，带标点",
+        "ribbon_1": "OpenWhispr 快速 25 种语言语音模型，专为听写与口述代码训练"
       },
       "whisper": {
         "tiny": "最快速度，较低质量",
@@ -3660,7 +3661,10 @@
         "mistral_ministral_3_14b_instruct_2512_q4_k_m": "Mistral 的 14B 模型，支持工具调用，256K 上下文",
         "mistral_ministral_3_8b_instruct_2512_q4_k_m": "无思考过程的快速模型，适用于清理与工具调用",
         "mistral_ministral_3_3b_instruct_2512_q4_k_m": "小巧快速，适合听写文本清理",
-        "gemma_gemma_4_12b_it_qat_q4_0": "Google 官方 QAT 构建，最适合 16 GB 设备"
+        "gemma_gemma_4_12b_it_qat_q4_0": "Google 官方 QAT 构建，最适合 16 GB 设备",
+        "openwhispr_cleanup_0_8b_v1_q8_0": "OpenWhispr 最快的清理模型，专为听写训练",
+        "openwhispr_cleanup_2b_v1_q4_k_m": "OpenWhispr 均衡的清理模型，专为听写训练",
+        "openwhispr_cleanup_4b_v1_q4_k_m": "OpenWhispr 最准确的清理模型，专为听写训练"
       },
       "diarization": {
         "segmentation": "用于说话人分离的语音边界检测",

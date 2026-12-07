@@ -436,7 +436,8 @@ export function getModelProvider(modelId: string): string {
       modelId.includes("mistral") ||
       modelId.includes("lfm2") ||
       modelId.includes("gemma") ||
-      modelId.includes("gpt-oss-20b-mxfp4")
+      modelId.includes("gpt-oss-20b-mxfp4") ||
+      modelId.startsWith("openwhispr-cleanup-")
     )
       return "local";
   }

@@ -3599,7 +3599,8 @@
         "nemotron_speech_streaming_en_0_6b": "ASR anglais en streaming de NVIDIA Nemotron",
         "nemotron_3_5_asr_streaming_0_6b": "ASR multilingue en streaming de NVIDIA Nemotron avec détection automatique de langue (15 langues)",
         "orukeet": "Parakeet affiné pour la reconnaissance vocale multilingue",
-        "parakeet_tdt_110m_en": "ASR anglais léger avec ponctuation pour les machines modestes"
+        "parakeet_tdt_110m_en": "ASR anglais léger avec ponctuation pour les machines modestes",
+        "ribbon_1": "Le modèle vocal rapide d'OpenWhispr en 25 langues, entraîné pour la dictée et le code dicté"
       },
       "diarization": {
         "segmentation": "Détection des limites de parole pour l'identification des intervenants",
@@ -3765,7 +3766,10 @@
         "mistral_ministral_3_14b_instruct_2512_q4_k_m": "Modèle 14B de Mistral avec utilisation d'outils, contexte 256K",
         "mistral_ministral_3_8b_instruct_2512_q4_k_m": "Modèle rapide sans phase de réflexion pour le nettoyage et les outils",
         "mistral_ministral_3_3b_instruct_2512_q4_k_m": "Petit et rapide pour nettoyer la dictée",
-        "gemma_gemma_4_12b_it_qat_q4_0": "Build QAT officiel de Google, idéal pour les machines de 16 Go"
+        "gemma_gemma_4_12b_it_qat_q4_0": "Build QAT officiel de Google, idéal pour les machines de 16 Go",
+        "openwhispr_cleanup_0_8b_v1_q8_0": "Le modèle de nettoyage le plus rapide d'OpenWhispr, entraîné pour la dictée",
+        "openwhispr_cleanup_2b_v1_q4_k_m": "Le modèle de nettoyage équilibré d'OpenWhispr, entraîné pour la dictée",
+        "openwhispr_cleanup_4b_v1_q4_k_m": "Le modèle de nettoyage le plus précis d'OpenWhispr, entraîné pour la dictée"
       }
     },
     "errors": {
