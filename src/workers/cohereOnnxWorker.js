@@ -9,9 +9,9 @@ const {
   argmax,
 } = require("./cohereOnnxPipeline");
 
-const NUM_DECODER_LAYERS = 4;
 const SELF_KV_HEADS = 4;
 const HEAD_DIM = 128;
+const SELF_CACHE_KEYS_INPUT = /^input\.cache\.self_attention_cache\.layers\.\d+\.keys$/;
 
 const intraOpNumThreads = Math.min(4, Math.max(2, Math.floor((os.cpus()?.length || 4) / 2)));
 
@@ -32,10 +32,18 @@ function disposeRecord(record) {
   }
 }
 
+// Nano and the 2B model share the cache's head layout but not its depth (4 vs 8 layers).
+function countDecoderLayers(decoder) {
+  const layers = decoder.inputNames.filter((name) => SELF_CACHE_KEYS_INPUT.test(name)).length;
+  if (layers === 0) throw new Error("Cohere ONNX decoder has no self-attention cache inputs");
+  return layers;
+}
+
 function createCohereOnnxRunner(getOrt) {
   let encoderSession = null;
   let cacheInitSession = null;
   let decoderSession = null;
+  let decoderLayers = 0;
   let loadedModelDir = null;
   let frontendFloat32 = null;
   let manifest = null;
@@ -46,6 +54,7 @@ function createCohereOnnxRunner(getOrt) {
     encoderSession = null;
     cacheInitSession = null;
     decoderSession = null;
+    decoderLayers = 0;
     loadedModelDir = null;
     frontendFloat32 = null;
     manifest = null;
@@ -79,6 +88,7 @@ function createCohereOnnxRunner(getOrt) {
     let enc = null;
     let init = null;
     let dec = null;
+    let nextDecoderLayers;
     try {
       enc = await ort.InferenceSession.create(
         path.join(modelDir, "encoder", "model.onnx"),
@@ -92,6 +102,7 @@ function createCohereOnnxRunner(getOrt) {
         path.join(modelDir, "decoder", "model.onnx"),
         sessionOptions
       );
+      nextDecoderLayers = countDecoderLayers(dec);
     } catch (error) {
       for (const session of [enc, init, dec]) {
         if (session) await session.release().catch(() => {});
@@ -102,6 +113,7 @@ function createCohereOnnxRunner(getOrt) {
     encoderSession = enc;
     cacheInitSession = init;
     decoderSession = dec;
+    decoderLayers = nextDecoderLayers;
     loadedModelDir = modelDir;
     frontendFloat32 = nextFrontend;
     manifest = nextManifest;
@@ -145,7 +157,7 @@ function createCohereOnnxRunner(getOrt) {
       }
 
       selfFeeds = {};
-      for (let l = 0; l < NUM_DECODER_LAYERS; l++) {
+      for (let l = 0; l < decoderLayers; l++) {
         selfFeeds[`input.cache.self_attention_cache.layers.${l}.keys`] = new ort.Tensor(
           "float32",
           new Float32Array(0),
@@ -169,7 +181,7 @@ function createCohereOnnxRunner(getOrt) {
           });
           disposeRecord(selfFeeds);
           const nextSelf = {};
-          for (let l = 0; l < NUM_DECODER_LAYERS; l++) {
+          for (let l = 0; l < decoderLayers; l++) {
             nextSelf[`input.cache.self_attention_cache.layers.${l}.keys`] =
               out[`output.cache.self_attention_cache.layers.${l}.keys`];
             nextSelf[`input.cache.self_attention_cache.layers.${l}.values`] =

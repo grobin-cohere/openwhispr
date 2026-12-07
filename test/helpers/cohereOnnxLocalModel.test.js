@@ -97,6 +97,17 @@ test("Cohere Transcribe 2 Nano registry entry is configured for local ONNX with 
   assert.deepEqual(getRequiredModelFiles("cohere-transcribe-2.0-nano"), requiredBundleFiles);
 });
 
+test("Cohere Transcribe 2 (2B) registry entry shares the Nano runtime and needs the layer-aware worker", () => {
+  const model = registryData.parakeetModels["cohere-transcribe-2.0"];
+  assert.ok(model);
+  assert.equal(model.modelType, "cohere-transcribe-v2");
+  assert.equal(model.runtime, "offline");
+  // 1.12.5 and earlier assume Nano's 4 decoder layers; the 2B decoder has 8.
+  assert.equal(model.minAppVersion, "1.12.6");
+  assert.equal(resolveModelLanguage("cohere-transcribe-2.0", "auto"), null);
+  assert.deepEqual(getRequiredModelFiles("cohere-transcribe-2.0"), requiredBundleFiles);
+});
+
 test("parseCohereOnnxManifest validates required schema and rejects unsafe entries", () => {
   const validFiles = Object.fromEntries(
     bundleFiles.map((name) => [
@@ -369,7 +380,7 @@ test("cohereOnnxPipeline computes valid features, splits long audio, resolves pr
   assert.equal(argmax(new Float32Array([-2, 0.5, 4.2, 1.1])), 2);
 });
 
-test("createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder and disposes all tensors", async () => {
+async function checkRunnerWithDecoderLayers(decoderLayers) {
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "cohere-runner-"));
   try {
     const manifest = {
@@ -411,6 +422,7 @@ test("createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder and di
     const releasedSessions = [];
     const outputSequence = [10, 11, 3]; // "hello world" then EOS
     let decodeCall = 0;
+    const fedSelfCacheInputs = new Set();
 
     const fakeOrt = {
       Tensor: FakeTensor,
@@ -433,7 +445,7 @@ test("createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder and di
             return {
               async run() {
                 const out = {};
-                for (let l = 0; l < 4; l++) {
+                for (let l = 0; l < decoderLayers; l++) {
                   out[`cache.cross_attention_cache.layers.${l}.keys`] = new FakeTensor(
                     "float32",
                     new Float32Array(1),
@@ -453,14 +465,28 @@ test("createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder and di
             };
           }
           return {
-            async run() {
+            inputNames: [
+              "decoder_input_ids",
+              "encoder_outputs.attention_mask",
+              ...Array.from({ length: decoderLayers }, (_, l) => [
+                `input.cache.self_attention_cache.layers.${l}.keys`,
+                `input.cache.self_attention_cache.layers.${l}.values`,
+                `input.cache.cross_attention_cache.layers.${l}.keys`,
+                `input.cache.cross_attention_cache.layers.${l}.values`,
+              ]).flat(),
+            ],
+            async run(feeds) {
+              for (const name of Object.keys(feeds)) {
+                if (name.startsWith("input.cache.self_attention_cache."))
+                  fedSelfCacheInputs.add(name);
+              }
               const logits = new Float32Array(20);
               // First prompt token returns dummy logits; second prompt token yields first generated token.
               const nextToken = decodeCall >= 1 ? (outputSequence[decodeCall - 1] ?? 3) : 0;
               decodeCall++;
               logits[nextToken] = 10;
               const out = { logits: new FakeTensor("float32", logits, [1, 1, 20]) };
-              for (let l = 0; l < 4; l++) {
+              for (let l = 0; l < decoderLayers; l++) {
                 out[`output.cache.self_attention_cache.layers.${l}.keys`] = new FakeTensor(
                   "float32",
                   new Float32Array(1),
@@ -493,6 +519,7 @@ test("createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder and di
       transcriptMode: "clean",
     });
     assert.equal(result.text, "hello world");
+    assert.equal(fedSelfCacheInputs.size, decoderLayers * 2);
     assert.ok(createdTensors.length > 0);
     assert.equal(
       createdTensors.every((t) => t.disposed),
@@ -506,7 +533,13 @@ test("createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder and di
   } finally {
     await fsp.rm(dir, { recursive: true, force: true });
   }
-});
+}
+
+// Nano's decoder has 4 layers and the 2B model's has 8; the runner reads the count from the session.
+for (const decoderLayers of [4, 8]) {
+  test(`createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder with ${decoderLayers} decoder layers and disposes all tensors`, () =>
+    checkRunnerWithDecoderLayers(decoderLayers));
+}
 
 test("ParakeetServerManager routes cohere-transcribe-2.0-nano to CohereOnnxServer without sherpa-onnx", async () => {
   const manager = new ParakeetServerManager();

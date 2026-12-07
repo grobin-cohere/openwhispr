@@ -1,4 +1,5 @@
 const crypto = require("node:crypto");
+const { once } = require("node:events");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
@@ -89,10 +90,7 @@ async function unpackAssetFile(sourcePath, targetPath, entry, blockBytes, signal
       throw new Error(`Oversized packed file: ${entry.asset}`);
     }
     if (!out.write(chunk)) {
-      await new Promise((resolve, reject) => {
-        out.once("drain", resolve);
-        out.once("error", reject);
-      });
+      await once(out, "drain");
     }
   };
 

@@ -277,7 +277,7 @@ class CohereOnnxServer {
 
     if (!this.isAvailable()) {
       throw new Error(
-        "Cohere Transcribe 2 Nano requires ONNX Runtime, which is unavailable on this architecture."
+        "Cohere Transcribe 2 requires ONNX Runtime, which is unavailable on this architecture."
       );
     }
 
