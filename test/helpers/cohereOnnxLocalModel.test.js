@@ -549,8 +549,12 @@ test("ParakeetServerManager routes cohere-transcribe-2.0-nano to CohereOnnxServe
   let cohereTranscribeArgs = null;
 
   manager.wsServer.process = { fake: true };
+  // Like the real server, stopping sherpa-onnx fires its stop signal. The Cohere
+  // transcription that stopped it to make room must not be cancelled by it.
   manager.wsServer.stop = async () => {
     wsStopped = true;
+    manager.wsServer.stopController.abort();
+    manager.wsServer.stopController = new AbortController();
     manager.wsServer.process = null;
   };
   manager.wsServer.start = async () => {

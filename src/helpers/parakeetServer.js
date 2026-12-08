@@ -32,6 +32,7 @@ const {
 } = require("./parakeetModelInfo");
 const { getSherpaHotwordsScore, buildSherpaHotwords } = require("../utils/sherpaHotwords");
 
+const DEFAULT_MODEL = "parakeet-tdt-0.6b-v3";
 const SAMPLE_RATE = 16000;
 const BYTES_PER_SAMPLE = 4; // float32
 const MAX_SEGMENT_SECONDS = 15;
@@ -186,8 +187,16 @@ class ParakeetServerManager {
     return convertBufferToWav(audioBuffer);
   }
 
+  // Picks the engine a model runs on. A transcription listens only to that engine's stop
+  // signal: stopping another engine to make room for this one must not cancel it.
+  _serverFor(modelName) {
+    if (this.shouldUseCohereOnnx(modelName)) return this.cohereOnnxServer;
+    if (this.shouldUseCoreMl(modelName)) return this.coreMlServer;
+    return this.wsServer;
+  }
+
   async transcribe(audioBuffer, options = {}) {
-    const stopSignal = this.wsServer.stopSignal;
+    const stopSignal = this._serverFor(options.modelName ?? DEFAULT_MODEL).stopSignal;
     const signal = options.signal ? AbortSignal.any([options.signal, stopSignal]) : stopSignal;
     return runLocalModelOperation(
       this,
@@ -204,7 +213,7 @@ class ParakeetServerManager {
 
   async _policyAllowedTranscribe(audioBuffer, options = {}) {
     // Aborting stops scheduling further segments — the in-flight one finishes server-side.
-    const { modelName = "parakeet-tdt-0.6b-v3", language, signal } = options;
+    const { modelName = DEFAULT_MODEL, language, signal } = options;
     const throwIfAborted = () => {
       if (signal?.aborted) throw createAbortError("Parakeet transcription cancelled");
     };
@@ -223,13 +232,9 @@ class ParakeetServerManager {
     // An already-cancelled upload skips the ffmpeg conversion entirely.
     throwIfAborted();
 
-    const useCohereOnnx = this.shouldUseCohereOnnx(modelName);
-    const useCoreMl = !useCohereOnnx && this.shouldUseCoreMl(modelName);
-    const activeServer = useCohereOnnx
-      ? this.cohereOnnxServer
-      : useCoreMl
-        ? this.coreMlServer
-        : this.wsServer;
+    const activeServer = this._serverFor(modelName);
+    const useCohereOnnx = activeServer === this.cohereOnnxServer;
+    const useCoreMl = activeServer === this.coreMlServer;
     const releaseTranscription = activeServer.reserveTranscription();
     try {
       const wavBuffer = await this._ensureWav(audioBuffer);
