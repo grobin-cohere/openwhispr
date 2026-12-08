@@ -186,6 +186,8 @@ function parakeetEngine() {
   manager.getModelsDir = () => modelsDirectory;
   manager.serverManager.getModelsDir = () => modelsDirectory;
   manager.serverManager.isAvailable = () => false;
+  // A built Core ML sidecar in resources/bin would divert to the Core ML download.
+  manager.serverManager.coreMlServer.isAvailable = () => false;
   pointCatalogAt(
     "parakeetModels",
     PARAKEET_MODEL,
