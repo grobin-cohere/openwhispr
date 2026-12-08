@@ -205,6 +205,20 @@ const setScope = (accountId, generation) => {
   return claimScope(accountId, generation);
 };
 
+// MetaActivation queues in better-sqlite3, which a plain node run can't load
+// locally (it's built for Electron's ABI). setupHandlers then has no activation
+// collector, and a test that waits for its upload would never settle.
+function useActivationCollector(t) {
+  try {
+    new (require("better-sqlite3"))(":memory:").close();
+    return true;
+  } catch (error) {
+    if (process.env.REQUIRE_DB_TESTS || error?.code !== "ERR_DLOPEN_FAILED") throw error;
+    t.skip("better-sqlite3 native binding is not available for this Node runtime");
+    return false;
+  }
+}
+
 test("no scope is readable before a session has been validated", async () => {
   tokenState = { token: "token-a", generation: 1 };
   assert.equal(await getScope(), null);
@@ -1198,6 +1212,7 @@ test(
   "local sign-out retires both collectors after close settles and prevents later dispatch",
   { timeout: 10_000 },
   async (t) => {
+    if (!useActivationCollector(t)) return;
     const collectors = [
       { request: fakeThis.metaActivation.request, path: "/api/activation/device" },
       { request: fakeThis.productEvents.request, path: "/api/product-events/batch" },
@@ -2562,6 +2577,7 @@ test("a folder the foreign proof moved out of scope is announced as deleted", as
 });
 
 test("a repeated validated account scope keeps its settled policy while refreshing", async (t) => {
+  if (!useActivationCollector(t)) return;
   t.mock.method(fakeThis.metaActivation, "flush", async () => {});
   t.mock.method(fakeThis.productEvents, "flush", async () => {});
   // A private-note claim that fails leaves the scope unapplied, so each repeat
@@ -4065,6 +4081,7 @@ for (const [collector, path] of [
   ["metaActivation", "/api/activation/batch"],
 ]) {
   test(`${path} retires an in-flight background upload when device backup is revoked`, async (t) => {
+    if (collector === "metaActivation" && !useActivationCollector(t)) return;
     useProductLifecycle(t);
     const {
       defaultDevicePolicy,
