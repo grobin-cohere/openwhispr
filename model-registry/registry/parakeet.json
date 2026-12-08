@@ -169,8 +169,8 @@
     "modelCardUrl": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
   },
   "cohere-transcribe-03-2026": {
-    "name": "Cohere Transcribe 2B",
-    "description": "Most accurate local ASR (5.42% avg WER, 14 languages). No auto language detection",
+    "name": "Cohere Transcribe (03-2026)",
+    "description": "Earlier Cohere 2B model (14 languages, no auto language detection). The only local Cohere model on Intel Macs",
     "size": "2.7GB",
     "sizeMb": 2700,
     "expectedSizeBytes": 1699791751,

@@ -3626,7 +3626,7 @@
       "cohere": {
         "cohere_transcribe_2_0_nano": "ASR multilingüe rápido y compacto con detección automática de idioma (14 idiomas, 450M)",
         "cohere_transcribe_2_0": "ASR local más preciso con detección automática de idioma (14 idiomas, 2B)",
-        "cohere_transcribe_03_2026": "ASR local más preciso (5,42% WER promedio, 14 idiomas). Sin detección automática de idioma"
+        "cohere_transcribe_03_2026": "Modelo Cohere 2B anterior (14 idiomas, sin detección automática de idioma). El único modelo local de Cohere en Mac con Intel"
       },
       "parakeet": {
         "parakeet_tdt_0_6b_v3": "ASR multilingüe rápido con detección automática de idioma (25 idiomas)",

@@ -3666,7 +3666,7 @@
       "cohere": {
         "cohere_transcribe_2_0_nano": "Schnelle, kompakte mehrsprachige Spracherkennung mit automatischer Spracherkennung (14 Sprachen, 450M)",
         "cohere_transcribe_2_0": "Präzisestes lokales ASR mit automatischer Spracherkennung (14 Sprachen, 2B)",
-        "cohere_transcribe_03_2026": "Präzisestes lokales ASR (5,42 % durchschnittliche WER, 14 Sprachen). Keine automatische Spracherkennung"
+        "cohere_transcribe_03_2026": "Früheres Cohere-2B-Modell (14 Sprachen, keine automatische Spracherkennung). Das einzige lokale Cohere-Modell auf Intel-Macs"
       },
       "parakeet": {
         "parakeet_tdt_0_6b_v3": "Schnelle mehrsprachige ASR mit automatischer Spracherkennung (25 Sprachen)",
