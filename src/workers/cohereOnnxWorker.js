@@ -8,6 +8,7 @@ const {
   resolvePromptIds,
   argmax,
 } = require("./cohereOnnxPipeline");
+const { raiseMatMulNBitsAccuracy } = require("./onnxAccuracyLevel");
 
 const SELF_KV_HEADS = 4;
 const HEAD_DIM = 128;
@@ -37,6 +38,17 @@ function countDecoderLayers(decoder) {
   const layers = decoder.inputNames.filter((name) => SELF_CACHE_KEYS_INPUT.test(name)).length;
   if (layers === 0) throw new Error("Cohere ONNX decoder has no self-attention cache inputs");
   return layers;
+}
+
+// A graph whose accuracy level was raised loads from memory; its weights stay on disk.
+function createSession(ort, graphDir, sessionOptions) {
+  const graphPath = path.join(graphDir, "model.onnx");
+  const { bytes, raised } = raiseMatMulNBitsAccuracy(fs.readFileSync(graphPath));
+  if (raised === 0) return ort.InferenceSession.create(graphPath, sessionOptions);
+  return ort.InferenceSession.create(new Uint8Array(bytes), {
+    ...sessionOptions,
+    extra: { session: { model_external_initializers_file_folder_path: graphDir } },
+  });
 }
 
 function createCohereOnnxRunner(getOrt) {
@@ -90,18 +102,9 @@ function createCohereOnnxRunner(getOrt) {
     let dec = null;
     let nextDecoderLayers;
     try {
-      enc = await ort.InferenceSession.create(
-        path.join(modelDir, "encoder", "model.onnx"),
-        sessionOptions
-      );
-      init = await ort.InferenceSession.create(
-        path.join(modelDir, "cache_init", "model.onnx"),
-        sessionOptions
-      );
-      dec = await ort.InferenceSession.create(
-        path.join(modelDir, "decoder", "model.onnx"),
-        sessionOptions
-      );
+      enc = await createSession(ort, path.join(modelDir, "encoder"), sessionOptions);
+      init = await createSession(ort, path.join(modelDir, "cache_init"), sessionOptions);
+      dec = await createSession(ort, path.join(modelDir, "decoder"), sessionOptions);
       nextDecoderLayers = countDecoderLayers(dec);
     } catch (error) {
       for (const session of [enc, init, dec]) {

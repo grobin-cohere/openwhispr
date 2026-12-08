@@ -29,6 +29,7 @@ const {
   argmax,
 } = require("../../src/workers/cohereOnnxPipeline");
 const { createCohereOnnxRunner } = require("../../src/workers/cohereOnnxWorker");
+const { raiseMatMulNBitsAccuracy } = require("../../src/workers/onnxAccuracyLevel");
 const CohereOnnxServer = require("../../src/helpers/cohereOnnxServer");
 const ParakeetServerManager = require("../../src/helpers/parakeetServer");
 const {
@@ -57,6 +58,37 @@ function shuffleBlock(buf) {
   }
   return out;
 }
+
+// Minimal ONNX protobuf: ModelProto.graph (7) -> NodeProto (1) with op_type (4) and
+// AttributeProto (5) holding name (1), i (3) and type (20).
+const varint = (n) => {
+  const out = [];
+  while (n > 127) {
+    out.push((n & 127) | 128);
+    n = Math.floor(n / 128);
+  }
+  out.push(n);
+  return Buffer.from(out);
+};
+const pbField = (number, wireType, payload) =>
+  Buffer.concat([
+    varint(number * 8 + wireType),
+    wireType === 2 ? Buffer.concat([varint(payload.length), payload]) : payload,
+  ]);
+const pbString = (number, value) => pbField(number, 2, Buffer.from(value));
+const onnxIntAttribute = (name, value) =>
+  pbField(
+    5,
+    2,
+    Buffer.concat([pbString(1, name), pbField(3, 0, varint(value)), pbField(20, 0, varint(2))])
+  );
+const onnxNode = (opType, attributes) =>
+  pbField(1, 2, Buffer.concat([pbString(3, `${opType}_0`), pbString(4, opType), ...attributes]));
+const onnxModel = (nodes) =>
+  Buffer.concat([
+    pbField(1, 0, varint(8)),
+    pbField(7, 2, Buffer.concat([...nodes, pbString(2, "graph")])),
+  ]);
 
 function makePcm16Wav(sampleCount = 3200, amplitude = 10000) {
   const dataSize = sampleCount * 2;
@@ -397,6 +429,10 @@ async function checkRunnerWithDecoderLayers(decoderLayers) {
     };
     await fsp.writeFile(path.join(dir, "manifest.json"), JSON.stringify(manifest));
     await fsp.writeFile(path.join(dir, "frontend.f32"), Buffer.alloc((400 + 128 * 257) * 4));
+    for (const graph of ["encoder", "cache_init", "decoder"]) {
+      await fsp.mkdir(path.join(dir, graph));
+      await fsp.writeFile(path.join(dir, graph, "model.onnx"), Buffer.alloc(0));
+    }
     await fsp.writeFile(
       path.join(dir, "tokenizer.json"),
       JSON.stringify({
@@ -536,6 +572,81 @@ async function checkRunnerWithDecoderLayers(decoderLayers) {
 }
 
 // Nano's decoder has 4 layers and the 2B model's has 8; the runner reads the count from the session.
+test("raiseMatMulNBitsAccuracy raises only MatMulNBits accuracy_level 1 to 4, in place", () => {
+  const graph = onnxModel([
+    onnxNode("MatMulNBits", [onnxIntAttribute("bits", 8), onnxIntAttribute("accuracy_level", 1)]),
+    onnxNode("MatMulNBits", [onnxIntAttribute("accuracy_level", 4)]),
+    onnxNode("MatMulNBits", [onnxIntAttribute("accuracy_level", 200)]),
+    onnxNode("MatMul", [onnxIntAttribute("accuracy_level", 1)]),
+  ]);
+  const { bytes, raised } = raiseMatMulNBitsAccuracy(graph);
+  assert.equal(raised, 1);
+  assert.equal(bytes.length, graph.length);
+  const changed = [...graph.keys()].filter((i) => graph[i] !== bytes[i]);
+  assert.equal(changed.length, 1);
+  assert.deepEqual([graph[changed[0]], bytes[changed[0]]], [1, 4]);
+  // The input is never modified.
+  assert.equal(raiseMatMulNBitsAccuracy(graph).raised, 1);
+
+  const nothingToRaise = onnxModel([
+    onnxNode("MatMulNBits", [onnxIntAttribute("accuracy_level", 4)]),
+  ]);
+  const unchanged = raiseMatMulNBitsAccuracy(nothingToRaise);
+  assert.equal(unchanged.raised, 0);
+  assert.deepEqual(unchanged.bytes, nothingToRaise);
+  assert.throws(() => raiseMatMulNBitsAccuracy(graph.subarray(0, graph.length - 3)), /Truncated/);
+});
+
+test("createCohereOnnxRunner loads raised graphs from memory and the rest from disk", async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "cohere-accuracy-"));
+  try {
+    await fsp.writeFile(
+      path.join(dir, "manifest.json"),
+      JSON.stringify({ max_length: 8, eos_token_id: 3, prompts: { auto: { clean: [1] } } })
+    );
+    await fsp.writeFile(path.join(dir, "frontend.f32"), Buffer.alloc(16));
+    await fsp.writeFile(path.join(dir, "tokenizer.json"), JSON.stringify({ model: { vocab: {} } }));
+    const graphs = {
+      encoder: onnxModel([onnxNode("MatMulNBits", [onnxIntAttribute("accuracy_level", 1)])]),
+      cache_init: onnxModel([onnxNode("MatMulNBits", [onnxIntAttribute("accuracy_level", 4)])]),
+      decoder: onnxModel([onnxNode("MatMul", [])]),
+    };
+    for (const [graph, bytes] of Object.entries(graphs)) {
+      await fsp.mkdir(path.join(dir, graph));
+      await fsp.writeFile(path.join(dir, graph, "model.onnx"), bytes);
+    }
+
+    const created = [];
+    const fakeOrt = {
+      InferenceSession: {
+        async create(model, options) {
+          created.push({ model, options });
+          return {
+            inputNames: ["input.cache.self_attention_cache.layers.0.keys"],
+            async release() {},
+          };
+        },
+      },
+    };
+    const runner = createCohereOnnxRunner(() => fakeOrt);
+    await runner.load({ modelDir: dir });
+
+    const [encoder, cacheInit, decoder] = created;
+    assert.ok(encoder.model instanceof Uint8Array);
+    assert.equal(raiseMatMulNBitsAccuracy(encoder.model).raised, 0, "the encoder arrives raised");
+    assert.equal(
+      encoder.options.extra.session.model_external_initializers_file_folder_path,
+      path.join(dir, "encoder")
+    );
+    assert.equal(cacheInit.model, path.join(dir, "cache_init", "model.onnx"));
+    assert.equal(decoder.model, path.join(dir, "decoder", "model.onnx"));
+    assert.equal(cacheInit.options.extra, undefined);
+    await runner.unload();
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
 for (const decoderLayers of [4, 8]) {
   test(`createCohereOnnxRunner runs encoder -> cache_init -> greedy decoder with ${decoderLayers} decoder layers and disposes all tensors`, () =>
     checkRunnerWithDecoderLayers(decoderLayers));
